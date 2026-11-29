@@ -8,6 +8,6 @@
     Referrer-Policy = "no-referrer"
 
 [[headers]]
-  for = "/data/*"
+  for = "/books/*"
   [headers.values]
     Cache-Control = "no-cache"
