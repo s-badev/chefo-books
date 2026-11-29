@@ -243,10 +243,27 @@ function coloFit(html,g){
   return fit;
 }
 
+function afterwordStyle(html,g){
+  const {m,shell}=measureShell(g);
+  const inner=document.createElement('div');
+  inner.className='page-inner afterword';
+  inner.innerHTML=html;
+  shell.appendChild(inner);
+  const content=inner.firstElementChild;
+  const available=g.h-g.padT-g.padB;
+  let fs=g.fs;
+  while(content.getBoundingClientRect().height>available && fs>1){
+    fs=Math.max(1,Math.round((fs-0.4)*10)/10);
+    inner.style.setProperty('--afterword-fs',fs+'px');
+  }
+  m.innerHTML='';
+  return '--afterword-fs:'+fs+'px';
+}
+
 /* ---------- book assembly ---------- */
 function build(){
   const g=geom(); lastKey=g.key;
-  const {episodes:eps,title,author,cover,backCover,blurb,backQuote,year,colophonNote}=DATA;
+  const {episodes:eps,title,author,cover,backCover,blurb,backQuote,year,colophonNote,afterword}=DATA;
   const pages=[];
   const push=p=>{pages.push(p);return pages.length-1;};
   const padTo=parity=>{ if(!g.portrait && pages.length%2!==parity) push({kind:'blank',html:''}); };
@@ -294,8 +311,19 @@ function build(){
     paginate(blocks,g).forEach(page=>push({...page,kind:'flow',chapter:no,head:title}));
   });
 
+  if(afterword?.kicker && afterword.text){
+    padTo(1);
+    const html=`<div class="afterword-body">
+      <h2 class="ch-kicker">${esc(afterword.kicker)}</h2>
+      <span class="ch-orn" aria-hidden="true"></span>
+      <p class="afterword-text">${esc(afterword.text)}</p>
+      <div class="tp-author">${esc(author)}</div>
+    </div>`;
+    push({kind:'afterword',inner:'afterword',style:afterwordStyle(html,g),html});
+  }
+
   // Задната корица стои сама. Празен лист само ако иначе би влязла в последната разгъвка.
-  if(!g.portrait && pages.length%2===0) push({kind:'blank',html:''});
+  padTo(1);
   const quoteHtml=lines=>`<div class="q">${lines.map(line=>`<span>${esc(line)}</span>`).join('')}</div><div class="s">${esc(author)}</div>`;
   const bf=backFit(quoteHtml(backQuote.two),quoteHtml(backQuote.four),g);
   push({kind:'back',hard:true,html:`<img class="back-img" src="${esc(backCover)}" alt=""><div class="back-scrim"></div><div class="back-inner${bf.cls||''}" style="${bf.style}">${bf.html}</div>`});
@@ -319,6 +347,7 @@ function initialPage(){
 // При нова пагинация номерът може да се промени. Пазим мястото в текста.
 function reflowPage(pages,anchor){
   if(anchor.kind==='back') return pages.length-1;
+  if(anchor.kind==='afterword') return pages.findIndex(page=>page.kind==='afterword');
   if(anchor.kind==='plate') return CHSTART[anchor.chapter-1];
   if(anchor.kind==='flow'){
     return pages.findLastIndex(page=>page.kind==='flow' && page.chapter===anchor.chapter && page.wordsBefore<=anchor.wordsBefore);
@@ -354,7 +383,8 @@ function render(pages,g,title,author){
     else {
       const head=p.head?`<div class="run-head"><span>${esc(p.head)}</span></div>`:'';
       const cls=p.kind==='flow'?'page-inner flow':'page-inner '+(p.inner||'');
-      d.innerHTML=`${head}<div class="${cls}">${p.html}</div>${p.kind==='flow'?`<div class="folio">${i}</div>`:''}`;
+      const style=p.style?` style="${p.style}"`:'';
+      d.innerHTML=`${head}<div class="${cls}"${style}>${p.html}</div>${p.kind==='flow'?`<div class="folio">${i}</div>`:''}`;
     }
     bk.appendChild(d);
   });
