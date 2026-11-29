@@ -1,14 +1,14 @@
-(function(){
-'use strict';
-const DEFAULT_SLUG='izgubenoto-lyato';
+import { CATALOG_URL, DEFAULT_SLUG, coverElement, getJSON, readerURL, readProgress, saveProgress, statusElement } from './catalog.js';
+
 const params=new URLSearchParams(location.search);
 const slug=params.get('b')??DEFAULT_SLUG;
+const otherBooks=document.getElementById('other-books');
+const otherBooksButton=document.getElementById('btn-books');
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let DATA=null,flip=null,lastKey='',LAY=null,CUR=0,TOTAL=0,CHSTART=[],TOC=-1;
 
-async function getJSON(u){const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error(u+' '+r.status);return r.json();}
 async function load(){
-  const catalog=await getJSON('books/books.json');
+  const catalog=await getJSON(CATALOG_URL);
   const entry=catalog.find(book=>book.slug===slug);
   if(!entry?.hasContent || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)){
     document.getElementById('loading').textContent='Тази книга още не е налична.';
@@ -24,12 +24,35 @@ async function load(){
   if(document.fonts){try{await Promise.race([Promise.all(['400 16px "PT Serif"','italic 400 16px "PT Serif"','700 16px "PT Serif"','500 16px "Cormorant Garamond"','italic 500 16px "Cormorant Garamond"','600 16px "Cormorant Garamond"','italic 600 16px "Cormorant Garamond"'].map(f=>document.fonts.load(f,m.title))),new Promise(r=>setTimeout(r,4000))]);await document.fonts.ready;}catch(e){}}
   document.querySelector('.bar-nav').hidden=false;
   document.querySelector('.controls').hidden=false;
+  renderOtherBooks(catalog);
   build();
   let t;window.addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(rebuildIfNeeded,250);});
 }
 
 function rebuildIfNeeded(){
   if(geom().key!==lastKey) build();
+}
+
+function renderOtherBooks(catalog){
+  const list=otherBooks.querySelector('.other-books-list');
+  for(const book of catalog){
+    if(book.slug===slug) continue;
+    const item=document.createElement('li');
+    const row=document.createElement(book.hasContent?'a':'div');
+    row.className='other-book';
+    if(book.hasContent) row.href=readerURL(book.slug);
+    const cover=coverElement(book);
+    cover.classList.add('cover-mini');
+    const details=document.createElement('span');
+    details.className='other-book-details';
+    const title=document.createElement('span');
+    title.className='other-book-title';
+    title.textContent=book.title;
+    details.append(title,statusElement(book));
+    row.append(cover,details);
+    item.append(row);
+    list.append(item);
+  }
 }
 
 function geom(){
@@ -57,7 +80,17 @@ function el(b){const e=document.createElement(b.tag||'p');if(b.cls)e.className=b
 function paginate(blocks,g){
   const box=makeMeasure(g); const pages=[];
   const fits=()=>box.scrollHeight<=box.clientHeight+1;
-  const flush=()=>{ if(box.childNodes.length){pages.push(box.innerHTML);} box.innerHTML=''; };
+  let wordsBefore=0;
+  const flush=()=>{
+    if(box.childNodes.length){
+      pages.push({html:box.innerHTML,wordsBefore});
+      for(const p of box.querySelectorAll('p:not(.end)')){
+        const text=p.textContent.trim();
+        if(text) wordsBefore+=text.split(/\s+/).length;
+      }
+    }
+    box.innerHTML='';
+  };
   const queue=blocks.slice();
   while(queue.length){
     const b=queue.shift(); const e=el(b); box.appendChild(e);
@@ -248,7 +281,7 @@ function build(){
   eps.forEach((ep,k)=>{
     const no=k+1;
     padTo(1);
-    chapterStart.push(push({kind:'plate',compact:g.h<460,html:`
+    chapterStart.push(push({kind:'plate',chapter:no,compact:g.h<460,html:`
       <div class="plate-inner">
         <div class="plate-kicker">Глава ${no}</div>
         <div class="plate-title">${esc(ep.title)}</div>
@@ -258,7 +291,7 @@ function build(){
     const blocks=[{tag:'div',cls:'ch-head',html:`<div class="ch-kicker">Глава ${no}</div><div class="ch-title">${esc(ep.title)}</div><div class="ch-place">${esc(ep.placeTime)}</div><span class="ch-orn"></span>`}];
     ep.paragraphs.forEach((t,i)=>blocks.push(para(t,i===0?(/^\s*[—–-]/.test(t)?'first dlg':'first'):'')));
     blocks.push({tag:'p',cls:'end',html:'* * *'});
-    paginate(blocks,g).forEach(h=>push({kind:'flow',html:h,head:title}));
+    paginate(blocks,g).forEach(page=>push({...page,kind:'flow',chapter:no,head:title}));
   });
 
   // Задната корица стои сама. Празен лист само ако иначе би влязла в последната разгъвка.
@@ -268,7 +301,7 @@ function build(){
   push({kind:'back',hard:true,html:`<img class="back-img" src="${esc(backCover)}" alt=""><div class="back-scrim"></div><div class="back-inner${bf.cls||''}" style="${bf.style}">${bf.html}</div>`});
 
   CHSTART=chapterStart;
-  const items=eps.map((ep,i)=>`<li><a href="book.html?b=${encodeURIComponent(slug)}&amp;ch=${i+1}" data-goto="${chapterStart[i]}"><span class="n">Глава ${i+1}</span><span class="t">${esc(ep.title)}</span><span class="p">${chapterStart[i]}</span></a></li>`);
+  const items=eps.map((ep,i)=>`<li><a href="${readerURL(slug)}&amp;ch=${i+1}" data-goto="${chapterStart[i]}"><span class="n">Глава ${i+1}</span><span class="t">${esc(ep.title)}</span><span class="p">${chapterStart[i]}</span></a></li>`);
   for(let n=eps.length+1;n<=DATA.seasonLength;n++) items.push(`<li class="soon"><span class="n">Глава ${n}</span><span class="t">предстои</span><span class="p"></span></li>`);
   pages[tocIdx].html=`<div class="toc"><h2>Съдържание</h2><ol>${items.join('')}</ol></div>`;
   pages[tocIdx].inner=tocFitClass(pages[tocIdx].html,g);
@@ -280,12 +313,23 @@ function build(){
 function initialPage(){
   const page=params.get('p');
   if(/^\d+$/.test(page) && Number.isSafeInteger(Number(page))) return Number(page);
-  return CHSTART[Number(params.get('ch'))-1]??0;
+  return CHSTART[Number(params.get('ch'))-1]??readProgress(slug)?.page??0;
+}
+
+// При нова пагинация номерът може да се промени. Пазим мястото в текста.
+function reflowPage(pages,anchor){
+  if(anchor.kind==='back') return pages.length-1;
+  if(anchor.kind==='plate') return CHSTART[anchor.chapter-1];
+  if(anchor.kind==='flow'){
+    return pages.findLastIndex(page=>page.kind==='flow' && page.chapter===anchor.chapter && page.wordsBefore<=anchor.wordsBefore);
+  }
+  return CUR;
 }
 
 function render(pages,g,title,author){
   const stage=document.getElementById('stage');
-  const page=flip?flip.getCurrentPageIndex():initialPage();
+  const anchor=LAY?.anchor;
+  const page=anchor?reflowPage(pages,anchor):initialPage();
   if(flip){try{flip.destroy();}catch(e){} flip=null;}
   const old=document.getElementById('bookbox'); if(old) old.remove();
   const W2=g.portrait?g.w:2*g.w;
@@ -319,12 +363,14 @@ function render(pages,g,title,author){
   flip=new St.PageFlip(bk,{width:g.w,height:g.h,size:'fixed',showCover:true,usePortrait:g.portrait,
     maxShadowOpacity:0.4,flippingTime:800,mobileScrollSupport:false,clickEventForward:true,swipeDistance:24,autoSize:false});
   flip.loadFromHTML(bk.querySelectorAll('.page'));
-  LAY={box,g};
+  LAY={box,g,anchor};
   const pager=document.getElementById('pager');
+  const progress=document.getElementById('progress');
   const upd=i=>{ CUR=i; const two=!g.portrait&&i>0&&i<TOTAL-1; const a=two&&i%2===0?i-1:i;
-    pager.textContent=i===0?'Затворена книга':(i>=TOTAL-1?'Задна корица':(two?`стр. ${a}–${a+1}`:`стр. ${i}`));
+    pager.textContent=i===0?'Затворена книга':(i>=TOTAL-1?'Задна корица':`стр. ${two?`${a}–${a+1}`:i} от ${TOTAL}`);
+    progress.max=TOTAL;
+    progress.value=i;
     document.getElementById('btn-prev').disabled=i===0; document.getElementById('btn-next').disabled=i>=TOTAL-1; layout(i); };
-  flip.on('flip',e=>upd(e.data));
   flip.on('changeState',e=>{ if(e.data==='flipping' && (CUR===0||CUR>=TOTAL-1)) layout(CUR===0?1:TOTAL-2); });
   bk.addEventListener('click',e=>{
     const a=e.target.closest('[data-goto]');
@@ -333,6 +379,14 @@ function render(pages,g,title,author){
   const start=Math.min(page,TOTAL-1);
   if(start) flip.turnToPage(start);
   upd(flip.getCurrentPageIndex());
+  LAY.anchor??=pages[CUR];
+  flip.on('flip',e=>{
+    if(e.data!==CUR){
+      LAY.anchor=pages[e.data];
+      saveProgress(slug,e.data,TOTAL);
+    }
+    upd(e.data);
+  });
   window.__book={flip,pages:TOTAL,g,kinds:pages.map(p=>p.kind),blurbFit:(pages.find(function(p){return p.kind==='blurb';})||{}).fit,tocInner:(pages.find(function(p){return p.kind==='toc';})||{}).inner};
 }
 
@@ -366,6 +420,14 @@ function goto(n){ if(!flip)return; if(CUR===0) layout(1); flip.flip(n); }
 document.getElementById('btn-prev').onclick=()=>flip&&flip.flipPrev();
 document.getElementById('btn-next').onclick=()=>{ if(!flip)return; if(CUR===0) layout(1); flip.flipNext(); };
 document.getElementById('btn-toc').onclick=()=>{if(TOC>=0) goto(TOC);};
-document.addEventListener('keydown',e=>{if(!flip)return; if(e.key==='ArrowRight')document.getElementById('btn-next').click(); if(e.key==='ArrowLeft')flip.flipPrev();});
+otherBooksButton.onclick=()=>{
+  otherBooks.hidden=!otherBooks.hidden;
+  otherBooksButton.setAttribute('aria-expanded',String(!otherBooks.hidden));
+  rebuildIfNeeded();
+};
+document.addEventListener('keydown',e=>{
+  if(!flip || e.altKey || e.ctrlKey || e.metaKey) return;
+  if(e.key==='ArrowRight'){e.preventDefault(); document.getElementById('btn-next').click();}
+  if(e.key==='ArrowLeft'){e.preventDefault(); flip.flipPrev();}
+});
 load().catch(err=>{document.getElementById('loading').textContent='Книгата не можа да се зареди.';console.error(err);});
-})();
