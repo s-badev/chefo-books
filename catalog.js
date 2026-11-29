@@ -59,6 +59,8 @@ export function coverElement(book) {
     cover.append(city);
   }
 
+  if (book.coverHasText === true) return cover;
+
   const title = document.createElement('span');
   title.className = 'art-title';
   title.textContent = book.title;

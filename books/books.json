@@ -18,8 +18,9 @@
     "genre": "Екшън · Трилър",
     "status": "wip",
     "tagline": "София. Чефо, Дени и Краси Белия, който се върна за отмъщение.",
-    "cover": null,
-    "coverStyle": "ruthless",
+    "cover": "books/bezmilosten-grad/cover.jpg",
+    "coverStyle": null,
+    "coverHasText": true,
     "hasContent": false,
     "addedAt": "2026-11-29"
   }
