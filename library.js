@@ -70,26 +70,26 @@ function bookCard(book) {
   tagline.className = 'tagline';
   tagline.textContent = book.tagline;
 
-  const action = document.createElement(book.hasContent ? 'a' : 'span');
-  if (book.hasContent) {
-    action.className = 'read-link';
-    action.href = readerURL(book.slug);
-    action.textContent = book.status === 'wip' ? 'Чети първите глави ›' : 'Чети ›';
-  } else {
-    action.className = 'read-soon';
-    action.textContent = 'Скоро за четене';
-  }
   const actions = document.createElement('div');
-  actions.className = 'card-actions';
-  actions.append(action);
-  if (book.hasContent && book.pdf) {
-    const pdf = document.createElement('a');
-    pdf.className = 'read-link pdf-link';
-    pdf.href = book.pdf;
-    pdf.download = `${book.title} – ${book.author}.pdf`;
-    pdf.setAttribute('aria-label', `Свали ${book.title} като PDF`);
-    pdf.textContent = 'Свали PDF';
-    actions.append(pdf);
+  if (book.hasContent) {
+    actions.className = 'card-actions';
+    const read = document.createElement('a');
+    read.className = 'btn-read';
+    read.href = readerURL(book.slug);
+    read.textContent = 'Чети ›';
+    actions.append(read);
+    if (book.pdf) {
+      const pdf = document.createElement('a');
+      pdf.className = 'btn-pdf';
+      pdf.href = book.pdf;
+      pdf.download = `${book.title} – ${book.author}.pdf`;
+      pdf.setAttribute('aria-label', `Свали ${book.title} като PDF`);
+      pdf.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11"/><path d="M7 10l5 5 5-5"/><path d="M5 20h14"/></svg><span>PDF</span>';
+      actions.append(pdf);
+    }
+  } else {
+    actions.className = 'read-soon';
+    actions.textContent = 'Скоро за четене';
   }
   card.append(cover, meta, title, tagline, actions);
   return card;
