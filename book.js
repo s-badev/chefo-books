@@ -1,25 +1,65 @@
-(function(){
-'use strict';
-const TITLE_FALLBACK='Изгубеното лято', AUTHOR='Стефан Бадев';
-const COVER='img/cover.jpg';
-const BG_MONTHS=['януари','февруари','март','април','май','юни','юли','август','септември','октомври','ноември','декември'];
-const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const fmtDate=iso=>{const [y,m,d]=iso.split('-').map(Number);return `${d} ${BG_MONTHS[m-1]} ${y} г.`;};
-// В книгата няма „епизоди“ и „сезони“: превеждаме думите от данните.
-const book=s=>String(s??'').replace(/Еп\.\s*(\d+)/g,'Глава $1').replace(/Епизод(а|и|ите)?/g,'Глава').replace(/епизод(а|и|ите)?/g,'глава');
-let DATA=null,flip=null,lastKey='',LAY=null,CUR=0,TOTAL=0,CHSTART=[];
+import { CATALOG_URL, DEFAULT_SLUG, coverElement, getJSON, readerURL, readProgress, saveProgress, statusElement } from './catalog.js';
 
-async function getJSON(u){const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error(u+' '+r.status);return r.json();}
+const params=new URLSearchParams(location.search);
+const slug=params.get('b')??DEFAULT_SLUG;
+const otherBooks=document.getElementById('other-books');
+const otherBooksButton=document.getElementById('btn-books');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+let DATA=null,flip=null,lastKey='',LAY=null,CUR=0,TOTAL=0,CHSTART=[],TOC=-1;
+
 async function load(){
-  // Книгата е цяла в data/episodes.json (12 глави). Приложение с герои и места няма: то разказва историята.
-  const m=await getJSON('data/episodes.json?v='+Date.now());
+  const catalog=await getJSON(CATALOG_URL);
+  const entry=catalog.find(book=>book.slug===slug);
+  if(!entry?.hasContent || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)){
+    document.getElementById('loading').textContent='Тази книга още не е налична.';
+    return;
+  }
+  const m=await getJSON(`books/${slug}/book.json`);
   if(!m||!Array.isArray(m.episodes)||!m.episodes.length) throw new Error('empty manifest');
   m.episodes.sort((a,b)=>(a.season||1)-(b.season||1)||a.n-b.n);
   window.__source='local';
   DATA=m;
-  if(document.fonts){try{await Promise.race([Promise.all(['400 16px "PT Serif"','italic 400 16px "PT Serif"','700 16px "PT Serif"','500 16px "Cormorant Garamond"','italic 500 16px "Cormorant Garamond"','600 16px "Cormorant Garamond"','italic 600 16px "Cormorant Garamond"'].map(f=>document.fonts.load(f,'Чефо'))),new Promise(r=>setTimeout(r,4000))]);await document.fonts.ready;}catch(e){}}
+  document.title=`${m.title} · ${m.author}`;
+  document.querySelector('.bar-title').textContent=m.title;
+  if(document.fonts){try{await Promise.race([Promise.all(['400 16px "PT Serif"','italic 400 16px "PT Serif"','700 16px "PT Serif"','500 16px "Cormorant Garamond"','italic 500 16px "Cormorant Garamond"','600 16px "Cormorant Garamond"','italic 600 16px "Cormorant Garamond"'].map(f=>document.fonts.load(f,m.title))),new Promise(r=>setTimeout(r,4000))]);await document.fonts.ready;}catch(e){}}
+  document.querySelector('.bar-nav').hidden=false;
+  document.querySelector('.controls').hidden=false;
+  renderOtherBooks(catalog);
+  const pdf=document.getElementById('btn-pdf');
+  if(entry.pdf){
+    pdf.href=entry.pdf;
+    pdf.download=`${entry.title} – ${entry.author}.pdf`;
+    pdf.setAttribute('aria-label',`Свали ${entry.title} като PDF`);
+    pdf.hidden=false;
+  }
   build();
-  let t;window.addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(()=>{if(geom().key!==lastKey)build();},250);});
+  let t;window.addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(rebuildIfNeeded,250);});
+}
+
+function rebuildIfNeeded(){
+  if(geom().key!==lastKey) build();
+}
+
+function renderOtherBooks(catalog){
+  const list=otherBooks.querySelector('.other-books-list');
+  for(const book of catalog){
+    if(book.slug===slug) continue;
+    const item=document.createElement('li');
+    const row=document.createElement(book.hasContent?'a':'div');
+    row.className='other-book';
+    if(book.hasContent) row.href=readerURL(book.slug);
+    const cover=coverElement(book);
+    cover.classList.add('cover-mini');
+    const details=document.createElement('span');
+    details.className='other-book-details';
+    const title=document.createElement('span');
+    title.className='other-book-title';
+    title.textContent=book.title;
+    details.append(title,statusElement(book));
+    row.append(cover,details);
+    item.append(row);
+    list.append(item);
+  }
 }
 
 function geom(){
@@ -47,7 +87,17 @@ function el(b){const e=document.createElement(b.tag||'p');if(b.cls)e.className=b
 function paginate(blocks,g){
   const box=makeMeasure(g); const pages=[];
   const fits=()=>box.scrollHeight<=box.clientHeight+1;
-  const flush=()=>{ if(box.childNodes.length){pages.push(box.innerHTML);} box.innerHTML=''; };
+  let wordsBefore=0;
+  const flush=()=>{
+    if(box.childNodes.length){
+      pages.push({html:box.innerHTML,wordsBefore});
+      for(const p of box.querySelectorAll('p:not(.end)')){
+        const text=p.textContent.trim();
+        if(text) wordsBefore+=text.split(/\s+/).length;
+      }
+    }
+    box.innerHTML='';
+  };
   const queue=blocks.slice();
   while(queue.length){
     const b=queue.shift(); const e=el(b); box.appendChild(e);
@@ -200,39 +250,55 @@ function coloFit(html,g){
   return fit;
 }
 
+function afterwordStyle(html,g){
+  const {m,shell}=measureShell(g);
+  const inner=document.createElement('div');
+  inner.className='page-inner afterword';
+  inner.innerHTML=html;
+  shell.appendChild(inner);
+  const content=inner.firstElementChild;
+  const available=g.h-g.padT-g.padB;
+  let fs=g.fs;
+  while(content.getBoundingClientRect().height>available && fs>1){
+    fs=Math.max(1,Math.round((fs-0.4)*10)/10);
+    inner.style.setProperty('--afterword-fs',fs+'px');
+  }
+  m.innerHTML='';
+  return '--afterword-fs:'+fs+'px';
+}
+
 /* ---------- book assembly ---------- */
 function build(){
   const g=geom(); lastKey=g.key;
-  const eps=DATA.episodes;
-  const title=DATA.seasonTitle||TITLE_FALLBACK;
+  const {episodes:eps,title,author,cover,backCover,blurb,backQuote,year,colophonNote,afterword,coverHasText,coverShowAuthor}=DATA;
   const pages=[];
   const push=p=>{pages.push(p);return pages.length-1;};
   const padTo=parity=>{ if(!g.portrait && pages.length%2!==parity) push({kind:'blank',html:''}); };
 
   push({kind:'cover',hard:true,html:`
-    <img class="cover-img" src="${COVER}" alt="Корица">
-    <div class="cover-hinge"></div>
+    <img class="cover-img" src="${esc(cover)}" alt="Корица">
+    <div class="cover-hinge"></div>${coverHasText===true?'':`
     <div class="cover-title">${esc(title)}</div>
-    <div class="cover-author">${esc(AUTHOR)}</div>`});
+${coverShowAuthor===false?'':`
+    <div class="cover-author">${esc(author)}</div>`}`}`});
   const blurbHtml=`
-    <p class="hook">Едно лято изчезна от паметта на всички. Освен на двама.</p>
-    <p>Всичко започва с избеляла плажна снимка, намерена в мазе в София. Лицата по нея изчезват едно по едно. Остават само две.</p>
-    <p>Чефо и Дени помнят нещо, което не би трябвало да съществува. Имат време до шест сутринта, за да разберат кой е изтрил лятото и защо.</p>
-    <p class="close">Защото някои спомени не изчезват сами.</p>
-    <p class="sting">Часовникът тече. Морето чака. А лятото няма да се върне само.</p>`;
+    <p class="hook">${esc(blurb.hook)}</p>
+    ${blurb.body.map(text=>`<p>${esc(text)}</p>`).join('\n    ')}
+    <p class="close">${esc(blurb.close)}</p>
+    <p class="sting">${esc(blurb.sting)}</p>`;
   push({kind:'blurb',fit:blurbFit(blurbHtml,g),html:blurbHtml});
   push({kind:'text',inner:'title-page',html:`
     <div class="tp-title">${esc(title)}</div>
     <div class="tp-rule"></div>
-    <div class="tp-author">${esc(AUTHOR)}</div>`});
+    <div class="tp-author">${esc(author)}</div>`});
   const coloHtml=`
     <div class="colo-main">
       <div class="colo-title">${esc(title)}</div>
-      <div class="colo-author">${esc(AUTHOR)}</div>
+      <div class="colo-author">${esc(author)}</div>
       <div class="colo-rule"></div>
-      <div class="colo-meta">Роман в ${eps.length} глави · 2026</div>
+      <div class="colo-meta">Роман в ${eps.length} глави · ${esc(year)}</div>
     </div>
-    <p class="colo-note">Текстът и илюстрациите са създадени с помощта на изкуствен интелект.</p>`;
+    <p class="colo-note">${esc(colophonNote)}</p>`;
   push({kind:'text',inner:'colophon',fit:coloFit(coloHtml,g),html:coloHtml});
   const tocIdx=push({kind:'toc',html:''});
 
@@ -240,7 +306,7 @@ function build(){
   eps.forEach((ep,k)=>{
     const no=k+1;
     padTo(1);
-    chapterStart.push(push({kind:'plate',compact:g.h<460,html:`
+    chapterStart.push(push({kind:'plate',chapter:no,compact:g.h<460,html:`
       <div class="plate-inner">
         <div class="plate-kicker">Глава ${no}</div>
         <div class="plate-title">${esc(ep.title)}</div>
@@ -248,30 +314,59 @@ function build(){
         <div class="plate-cap">${esc(ep.caption)}</div>
       </div>`}));
     const blocks=[{tag:'div',cls:'ch-head',html:`<div class="ch-kicker">Глава ${no}</div><div class="ch-title">${esc(ep.title)}</div><div class="ch-place">${esc(ep.placeTime)}</div><span class="ch-orn"></span>`}];
-    ep.paragraphs.forEach((t,i)=>blocks.push(para(t,i===0?(/^\s*[—–-]/.test(t)?'first dlg':'first'):'')));
+    ep.paragraphs.forEach((t,i)=>blocks.push(t.trim()==='* * *'?{tag:'p',cls:'end',html:'* * *'}:para(t,i===0?(/^\s*[—–-]/.test(t)?'first dlg':'first'):'')));
     blocks.push({tag:'p',cls:'end',html:'* * *'});
-    paginate(blocks,g).forEach(h=>push({kind:'flow',html:h,head:title}));
+    paginate(blocks,g).forEach(page=>push({...page,kind:'flow',chapter:no,head:title}));
   });
 
+  if(afterword?.kicker && afterword.text){
+    padTo(1);
+    const html=`<div class="afterword-body">
+      <h2 class="ch-kicker">${esc(afterword.kicker)}</h2>
+      <span class="ch-orn" aria-hidden="true"></span>
+      <p class="afterword-text">${esc(afterword.text)}</p>
+      <div class="tp-author">${esc(author)}</div>
+    </div>`;
+    push({kind:'afterword',inner:'afterword',style:afterwordStyle(html,g),html});
+  }
+
   // Задната корица стои сама. Празен лист само ако иначе би влязла в последната разгъвка.
-  if(!g.portrait && pages.length%2===0) push({kind:'blank',html:''});
-  const backTwo=`<div class="q"><span>„Лятото се върна за всички.</span><span>Но само двама знаят какво струваше.“</span></div><div class="s">${esc(AUTHOR)}</div>`;
-  const backFour=`<div class="q"><span>„Лятото се върна</span><span>за всички.</span><span>Но само двама знаят</span><span>какво струваше.“</span></div><div class="s">${esc(AUTHOR)}</div>`;
-  const bf=backFit(backTwo,backFour,g);
-  push({kind:'back',hard:true,html:`<img class="back-img" src="img/back-cover.jpg" alt=""><div class="back-scrim"></div><div class="back-inner${bf.cls||''}" style="${bf.style}">${bf.html}</div>`});
+  padTo(1);
+  const quoteHtml=lines=>`<div class="q">${lines.map(line=>`<span>${esc(line)}</span>`).join('')}</div><div class="s">${esc(author)}</div>`;
+  const bf=backFit(quoteHtml(backQuote.two),quoteHtml(backQuote.four),g);
+  push({kind:'back',hard:true,html:`<img class="back-img" src="${esc(backCover)}" alt="" loading="lazy"><div class="back-scrim"></div><div class="back-inner${bf.cls||''}" style="${bf.style}">${bf.html}</div>`});
 
   CHSTART=chapterStart;
-  const items=eps.map((ep,i)=>`<li data-goto="${chapterStart[i]}"><span class="n">Глава ${i+1}</span><span class="t">${esc(ep.title)}</span><span class="p">${chapterStart[i]}</span></li>`);
-  for(let n=eps.length+1;n<=(DATA.seasonLength||6);n++) items.push(`<li class="soon"><span class="n">Глава ${n}</span><span class="t">предстои</span><span class="p"></span></li>`);
+  const items=eps.map((ep,i)=>`<li><a href="${readerURL(slug)}&amp;ch=${i+1}" data-goto="${chapterStart[i]}"><span class="n">Глава ${i+1}</span><span class="t">${esc(ep.title)}</span><span class="p">${chapterStart[i]}</span></a></li>`);
+  for(let n=eps.length+1;n<=DATA.seasonLength;n++) items.push(`<li class="soon"><span class="n">Глава ${n}</span><span class="t">предстои</span><span class="p"></span></li>`);
   pages[tocIdx].html=`<div class="toc"><h2>Съдържание</h2><ol>${items.join('')}</ol></div>`;
   pages[tocIdx].inner=tocFitClass(pages[tocIdx].html,g);
 
-  render(pages,g,title);
+  TOC=pages.findIndex(page=>page.kind==='toc');
+  render(pages,g,title,author);
 }
 
-function render(pages,g,title){
+function initialPage(){
+  const page=params.get('p');
+  if(/^\d+$/.test(page) && Number.isSafeInteger(Number(page))) return Number(page);
+  return CHSTART[Number(params.get('ch'))-1]??readProgress(slug)?.page??0;
+}
+
+// При нова пагинация номерът може да се промени. Пазим мястото в текста.
+function reflowPage(pages,anchor){
+  if(anchor.kind==='back') return pages.length-1;
+  if(anchor.kind==='afterword') return pages.findIndex(page=>page.kind==='afterword');
+  if(anchor.kind==='plate') return CHSTART[anchor.chapter-1];
+  if(anchor.kind==='flow'){
+    return pages.findLastIndex(page=>page.kind==='flow' && page.chapter===anchor.chapter && page.wordsBefore<=anchor.wordsBefore);
+  }
+  return CUR;
+}
+
+function render(pages,g,title,author){
   const stage=document.getElementById('stage');
-  const prevIdx=flip?flip.getCurrentPageIndex():0;
+  const anchor=LAY?.anchor;
+  const page=anchor?reflowPage(pages,anchor):initialPage();
   if(flip){try{flip.destroy();}catch(e){} flip=null;}
   const old=document.getElementById('bookbox'); if(old) old.remove();
   const W2=g.portrait?g.w:2*g.w;
@@ -280,7 +375,7 @@ function render(pages,g,title){
   box.innerHTML='<div class="case"></div><div class="stack l"></div><div class="stack r"></div><div class="spine"><span class="sp-t"></span><span class="sp-r"></span><span class="sp-a"></span></div>';
   const bk=document.createElement('div'); bk.id='book'; box.appendChild(bk);
   stage.appendChild(box);
-  const sp=box.querySelector('.spine'); sp.querySelector('.sp-t').textContent=title; sp.querySelector('.sp-a').textContent=AUTHOR;
+  const sp=box.querySelector('.spine'); sp.querySelector('.sp-t').textContent=title; sp.querySelector('.sp-a').textContent=author;
   sp.style.fontSize=Math.round((g.T+18)*0.72)+'px';
   pages.forEach((p,i)=>{
     const d=document.createElement('div');
@@ -296,7 +391,8 @@ function render(pages,g,title){
     else {
       const head=p.head?`<div class="run-head"><span>${esc(p.head)}</span></div>`:'';
       const cls=p.kind==='flow'?'page-inner flow':'page-inner '+(p.inner||'');
-      d.innerHTML=`${head}<div class="${cls}">${p.html}</div>${p.kind==='flow'?`<div class="folio">${i}</div>`:''}`;
+      const style=p.style?` style="${p.style}"`:'';
+      d.innerHTML=`${head}<div class="${cls}"${style}>${p.html}</div>${p.kind==='flow'?`<div class="folio">${i}</div>`:''}`;
     }
     bk.appendChild(d);
   });
@@ -305,18 +401,30 @@ function render(pages,g,title){
   flip=new St.PageFlip(bk,{width:g.w,height:g.h,size:'fixed',showCover:true,usePortrait:g.portrait,
     maxShadowOpacity:0.4,flippingTime:800,mobileScrollSupport:false,clickEventForward:true,swipeDistance:24,autoSize:false});
   flip.loadFromHTML(bk.querySelectorAll('.page'));
-  LAY={box,g};
+  LAY={box,g,anchor};
   const pager=document.getElementById('pager');
+  const progress=document.getElementById('progress');
   const upd=i=>{ CUR=i; const two=!g.portrait&&i>0&&i<TOTAL-1; const a=two&&i%2===0?i-1:i;
-    pager.textContent=i===0?'Затворена книга':(i>=TOTAL-1?'Задна корица':(two?`стр. ${a}–${a+1}`:`стр. ${i}`));
+    pager.textContent=i===0?'Затворена книга':(i>=TOTAL-1?'Задна корица':`стр. ${two?`${a}–${a+1}`:i} от ${TOTAL}`);
+    progress.max=TOTAL;
+    progress.value=i;
     document.getElementById('btn-prev').disabled=i===0; document.getElementById('btn-next').disabled=i>=TOTAL-1; layout(i); };
-  flip.on('flip',e=>upd(e.data));
   flip.on('changeState',e=>{ if(e.data==='flipping' && (CUR===0||CUR>=TOTAL-1)) layout(CUR===0?1:TOTAL-2); });
-  bk.addEventListener('click',e=>{const a=e.target.closest('[data-goto]'); if(a){e.preventDefault(); goto(+a.dataset.goto);}});
-  const qs=new URLSearchParams(location.search), chN=+(qs.get('ch')||0), chPage=(chN>0&&CHSTART[chN-1]!=null)?CHSTART[chN-1]:0;
-  const start=Math.min(prevIdx||+(qs.get('p')||0)||chPage,TOTAL-1);
+  bk.addEventListener('click',e=>{
+    const a=e.target.closest('[data-goto]');
+    if(a && !e.ctrlKey && !e.metaKey && !e.shiftKey && !e.altKey){e.preventDefault(); goto(+a.dataset.goto);}
+  });
+  const start=Math.min(page,TOTAL-1);
   if(start) flip.turnToPage(start);
   upd(flip.getCurrentPageIndex());
+  LAY.anchor??=pages[CUR];
+  flip.on('flip',e=>{
+    if(e.data!==CUR){
+      LAY.anchor=pages[e.data];
+      saveProgress(slug,e.data,TOTAL);
+    }
+    upd(e.data);
+  });
   window.__book={flip,pages:TOTAL,g,kinds:pages.map(p=>p.kind),blurbFit:(pages.find(function(p){return p.kind==='blurb';})||{}).fit,tocInner:(pages.find(function(p){return p.kind==='toc';})||{}).inner};
 }
 
@@ -349,7 +457,15 @@ function layout(i){
 function goto(n){ if(!flip)return; if(CUR===0) layout(1); flip.flip(n); }
 document.getElementById('btn-prev').onclick=()=>flip&&flip.flipPrev();
 document.getElementById('btn-next').onclick=()=>{ if(!flip)return; if(CUR===0) layout(1); flip.flipNext(); };
-document.getElementById('btn-toc').onclick=()=>goto(4);
-document.addEventListener('keydown',e=>{if(!flip)return; if(e.key==='ArrowRight')document.getElementById('btn-next').click(); if(e.key==='ArrowLeft')flip.flipPrev();});
+document.getElementById('btn-toc').onclick=()=>{if(TOC>=0) goto(TOC);};
+otherBooksButton.onclick=()=>{
+  otherBooks.hidden=!otherBooks.hidden;
+  otherBooksButton.setAttribute('aria-expanded',String(!otherBooks.hidden));
+  rebuildIfNeeded();
+};
+document.addEventListener('keydown',e=>{
+  if(!flip || e.altKey || e.ctrlKey || e.metaKey) return;
+  if(e.key==='ArrowRight'){e.preventDefault(); document.getElementById('btn-next').click();}
+  if(e.key==='ArrowLeft'){e.preventDefault(); flip.flipPrev();}
+});
 load().catch(err=>{document.getElementById('loading').textContent='Книгата не можа да се зареди.';console.error(err);});
-})();

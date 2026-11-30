@@ -1,0 +1,30 @@
+[
+  {
+    "slug": "izgubenoto-lyato",
+    "title": "Изгубеното лято",
+    "author": "Стефан Бадев",
+    "genre": "Мистерия",
+    "status": "published",
+    "tagline": "Едно лято изчезна от паметта на всички. Освен на двама.",
+    "cover": "books/izgubenoto-lyato/cover.jpg",
+    "coverStyle": null,
+    "hasContent": true,
+    "addedAt": "2026-11-26",
+    "coverShowAuthor": false,
+    "pdf": "books/izgubenoto-lyato/izgubenoto-lyato.pdf"
+  },
+  {
+    "slug": "bezmilosten-grad",
+    "title": "Безмилостен град",
+    "author": "Стефан Бадев",
+    "genre": "Екшън · Трилър",
+    "status": "wip",
+    "tagline": "София. Чефо, Дени и Краси Белия, който се върна за отмъщение.",
+    "cover": "books/bezmilosten-grad/cover.jpg",
+    "coverStyle": null,
+    "coverHasText": true,
+    "hasContent": true,
+    "addedAt": "2026-11-29",
+    "pdf": "books/bezmilosten-grad/bezmilosten-grad.pdf"
+  }
+]

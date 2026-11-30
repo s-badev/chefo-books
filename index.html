@@ -1,31 +1,74 @@
 <!doctype html>
 <html lang="bg">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="robots" content="noindex,nofollow">
-<title>Изгубеното лято · Стефан Бадев</title>
-<link rel="icon" href="data:,">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,500;1,600&family=PT+Serif:ital,wght@0,400;0,700;1,400&display=swap&subset=cyrillic" rel="stylesheet">
-<link rel="stylesheet" href="book.css">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <title>Библиотека · Стефан Бадев</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,500;1,600&amp;family=PT+Serif:ital,wght@0,400;0,700;1,400&amp;display=swap&amp;subset=cyrillic" rel="stylesheet">
+  <link rel="stylesheet" href="library.css">
+  <link rel="stylesheet" href="covers.css">
+  <script type="module" src="library.js"></script>
 </head>
 <body>
-<header class="bar">
-  <span class="bar-title">Изгубеното лято</span>
-  <nav class="bar-nav"><button id="btn-toc" type="button">Съдържание</button></nav>
-</header>
-<main id="stage">
-  <div id="loading">Книгата се подрежда…</div>
-</main>
-<footer class="controls">
-  <button id="btn-prev" type="button" aria-label="Предишна страница">‹ Назад</button>
-  <span id="pager">—</span>
-  <button id="btn-next" type="button" aria-label="Следваща страница">Напред ›</button>
-</footer>
-<div id="measure" aria-hidden="true"></div>
-<script src="page-flip.browser.js"></script>
-<script src="book.js"></script>
+  <header class="library-header">
+    <div class="frame header-row">
+      <span class="wordmark">Chefo Books</span>
+      <nav class="library-nav" aria-label="Основна навигация">
+        <a class="current" href="index.html" aria-current="page">Библиотека</a>
+        <a href="#about">За автора</a>
+        <a class="resume-link" href="index.html" hidden>Продължи да четеш ›</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="frame">
+    <section class="hero" aria-labelledby="library-title">
+      <div class="hero-intro">
+        <p class="eyebrow">Библиотека · Стефан Бадев</p>
+        <h1 id="library-title">Всички книги на едно място</h1>
+        <p class="intro">Избери корица, отвори книгата и я прелисти страница по страница. Всяка нова история се появява тук, на същия рафт.</p>
+      </div>
+      <a class="resume-card" href="index.html" hidden>
+        <div class="resume-details">
+          <span class="resume-label">Продължи да четеш</span>
+          <span class="resume-title"></span>
+          <progress class="reading-progress" aria-label="Прогрес на четене" max="1" value="0"></progress>
+          <span class="resume-page"></span>
+        </div>
+      </a>
+    </section>
+
+    <section id="shelf" aria-label="Рафт с книги">
+      <div class="shelf-tools">
+        <div class="filters" role="group" aria-label="Филтър">
+          <button type="button" data-status="all" aria-pressed="true">Всички</button>
+          <button type="button" data-status="published" aria-pressed="false">Публикувани</button>
+          <button type="button" data-status="wip" aria-pressed="false">В процес</button>
+          <button type="button" data-status="soon" aria-pressed="false">Скоро</button>
+        </div>
+        <p class="sort-note">Подредени по дата на добавяне</p>
+      </div>
+      <p class="shelf-message" role="status" hidden></p>
+      <noscript><p class="shelf-message">Библиотеката не можа да се зареди.</p></noscript>
+      <div class="shelf-grid"></div>
+      <div class="shelf-edge" aria-hidden="true" hidden></div>
+    </section>
+
+    <section id="about" aria-labelledby="about-title">
+      <div class="about-intro">
+        <h2 id="about-title" class="eyebrow">За автора</h2>
+        <p>Благодаря на всеки, който стигна до тази страница. Ако поне веднъж сте се засмели или сте погледнали часовника с тревога, значи историята е свършила своята работа.</p>
+      </div>
+      <p class="about-note">Текстовете и илюстрациите са създадени с помощта на изкуствен интелект. Всяка нова книга се добавя на този рафт.</p>
+    </section>
+  </main>
+
+  <footer class="library-footer">
+    <div class="frame">© Стефан Бадев · Chefo Books</div>
+  </footer>
 </body>
 </html>
