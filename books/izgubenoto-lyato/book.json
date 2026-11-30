@@ -10,6 +10,7 @@
  "slug": "izgubenoto-lyato",
  "title": "Изгубеното лято",
  "year": 2026,
+ "coverShowAuthor": false,
  "backCover": "books/izgubenoto-lyato/back-cover.jpg",
  "blurb": {
   "hook": "Едно лято изчезна от паметта на всички. Освен на двама.",

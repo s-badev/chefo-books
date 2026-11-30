@@ -79,7 +79,19 @@ function bookCard(book) {
     action.className = 'read-soon';
     action.textContent = 'Скоро за четене';
   }
-  card.append(cover, meta, title, tagline, action);
+  const actions = document.createElement('div');
+  actions.className = 'card-actions';
+  actions.append(action);
+  if (book.hasContent && book.pdf) {
+    const pdf = document.createElement('a');
+    pdf.className = 'read-link pdf-link';
+    pdf.href = book.pdf;
+    pdf.download = `${book.title} – ${book.author}.pdf`;
+    pdf.setAttribute('aria-label', `Свали ${book.title} като PDF`);
+    pdf.textContent = 'Свали PDF';
+    actions.append(pdf);
+  }
+  card.append(cover, meta, title, tagline, actions);
   return card;
 }
 

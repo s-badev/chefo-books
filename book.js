@@ -25,6 +25,13 @@ async function load(){
   document.querySelector('.bar-nav').hidden=false;
   document.querySelector('.controls').hidden=false;
   renderOtherBooks(catalog);
+  const pdf=document.getElementById('btn-pdf');
+  if(entry.pdf){
+    pdf.href=entry.pdf;
+    pdf.download=`${entry.title} – ${entry.author}.pdf`;
+    pdf.setAttribute('aria-label',`Свали ${entry.title} като PDF`);
+    pdf.hidden=false;
+  }
   build();
   let t;window.addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(rebuildIfNeeded,250);});
 }
@@ -263,16 +270,17 @@ function afterwordStyle(html,g){
 /* ---------- book assembly ---------- */
 function build(){
   const g=geom(); lastKey=g.key;
-  const {episodes:eps,title,author,cover,backCover,blurb,backQuote,year,colophonNote,afterword}=DATA;
+  const {episodes:eps,title,author,cover,backCover,blurb,backQuote,year,colophonNote,afterword,coverHasText,coverShowAuthor}=DATA;
   const pages=[];
   const push=p=>{pages.push(p);return pages.length-1;};
   const padTo=parity=>{ if(!g.portrait && pages.length%2!==parity) push({kind:'blank',html:''}); };
 
   push({kind:'cover',hard:true,html:`
     <img class="cover-img" src="${esc(cover)}" alt="Корица">
-    <div class="cover-hinge"></div>
+    <div class="cover-hinge"></div>${coverHasText===true?'':`
     <div class="cover-title">${esc(title)}</div>
-    <div class="cover-author">${esc(author)}</div>`});
+${coverShowAuthor===false?'':`
+    <div class="cover-author">${esc(author)}</div>`}`}`});
   const blurbHtml=`
     <p class="hook">${esc(blurb.hook)}</p>
     ${blurb.body.map(text=>`<p>${esc(text)}</p>`).join('\n    ')}
@@ -306,7 +314,7 @@ function build(){
         <div class="plate-cap">${esc(ep.caption)}</div>
       </div>`}));
     const blocks=[{tag:'div',cls:'ch-head',html:`<div class="ch-kicker">Глава ${no}</div><div class="ch-title">${esc(ep.title)}</div><div class="ch-place">${esc(ep.placeTime)}</div><span class="ch-orn"></span>`}];
-    ep.paragraphs.forEach((t,i)=>blocks.push(para(t,i===0?(/^\s*[—–-]/.test(t)?'first dlg':'first'):'')));
+    ep.paragraphs.forEach((t,i)=>blocks.push(t.trim()==='* * *'?{tag:'p',cls:'end',html:'* * *'}:para(t,i===0?(/^\s*[—–-]/.test(t)?'first dlg':'first'):'')));
     blocks.push({tag:'p',cls:'end',html:'* * *'});
     paginate(blocks,g).forEach(page=>push({...page,kind:'flow',chapter:no,head:title}));
   });
@@ -326,7 +334,7 @@ function build(){
   padTo(1);
   const quoteHtml=lines=>`<div class="q">${lines.map(line=>`<span>${esc(line)}</span>`).join('')}</div><div class="s">${esc(author)}</div>`;
   const bf=backFit(quoteHtml(backQuote.two),quoteHtml(backQuote.four),g);
-  push({kind:'back',hard:true,html:`<img class="back-img" src="${esc(backCover)}" alt=""><div class="back-scrim"></div><div class="back-inner${bf.cls||''}" style="${bf.style}">${bf.html}</div>`});
+  push({kind:'back',hard:true,html:`<img class="back-img" src="${esc(backCover)}" alt="" loading="lazy"><div class="back-scrim"></div><div class="back-inner${bf.cls||''}" style="${bf.style}">${bf.html}</div>`});
 
   CHSTART=chapterStart;
   const items=eps.map((ep,i)=>`<li><a href="${readerURL(slug)}&amp;ch=${i+1}" data-goto="${chapterStart[i]}"><span class="n">Глава ${i+1}</span><span class="t">${esc(ep.title)}</span><span class="p">${chapterStart[i]}</span></a></li>`);

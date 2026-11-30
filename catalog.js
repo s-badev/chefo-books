@@ -67,6 +67,7 @@ export function coverElement(book) {
   const author = document.createElement('span');
   author.className = 'art-author';
   author.textContent = book.author;
-  cover.append(title, author);
+  cover.append(title);
+  if (book.coverShowAuthor !== false) cover.append(author);
   return cover;
 }

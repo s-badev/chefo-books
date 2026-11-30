@@ -9,7 +9,9 @@
     "cover": "books/izgubenoto-lyato/cover.jpg",
     "coverStyle": null,
     "hasContent": true,
-    "addedAt": "2026-11-26"
+    "addedAt": "2026-11-26",
+    "coverShowAuthor": false,
+    "pdf": "books/izgubenoto-lyato/izgubenoto-lyato.pdf"
   },
   {
     "slug": "bezmilosten-grad",
@@ -21,7 +23,8 @@
     "cover": "books/bezmilosten-grad/cover.jpg",
     "coverStyle": null,
     "coverHasText": true,
-    "hasContent": false,
-    "addedAt": "2026-11-29"
+    "hasContent": true,
+    "addedAt": "2026-11-29",
+    "pdf": "books/bezmilosten-grad/bezmilosten-grad.pdf"
   }
 ]
