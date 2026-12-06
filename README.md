@@ -46,7 +46,7 @@ Stefan Badev writes the books. Within the books, AI is used only to create the i
     <td align="center" width="50%">
       <img src="books/bezmilosten-grad/cover.jpg" alt="Безмилостен град — cover" width="200" /><br />
       <strong>Безмилостен град</strong><br />
-      <sub>Action · Thriller · 12 chapters · In progress</sub>
+      <sub>Action · Thriller · 12 chapters · Published</sub>
     </td>
   </tr>
 </table>
@@ -54,7 +54,7 @@ Stefan Badev writes the books. Within the books, AI is used only to create the i
 | Book               | Genre           | Chapters | Illustrations | PDF      | Status      |
 | ------------------ | --------------- | -------: | ------------: | -------- | ----------- |
 | Изгубеното лято    | Mystery         |       12 |            12 | A5, 91 p | Published   |
-| Безмилостен град   | Action, Thriller |      12 |            12 | A5, 78 p | In progress |
+| Безмилостен град   | Action, Thriller |      12 |            12 | A5, 78 p | Published |
 
 ---
 
@@ -367,7 +367,7 @@ http://localhost:8080/book.html?b=bezmilosten-grad
 | PDF export and download               | Done        |
 | About the author section              | Done        |
 | „Изгубеното лято“ — 12 illustrated chapters | Published |
-| „Безмилостен град“ — 12 illustrated chapters | In progress |
+| „Безмилостен град“ — 12 illustrated chapters | Published |
 | Netlify auto-deploy                   | Done        |
 
 ---
