@@ -13,14 +13,14 @@
 [![JSON](https://img.shields.io/badge/JSON-Content%20Catalog-000000?logo=json&logoColor=white)](#-content-model)
 [![Playwright](https://img.shields.io/badge/Playwright-PDF%20Export-2EAD33?logo=playwright&logoColor=white)](#-pdf-export)
 [![Netlify](https://img.shields.io/badge/Netlify-Deployed-00C7B7?logo=netlify&logoColor=white)](https://www.netlify.com/)
-[![AI Assisted](https://img.shields.io/badge/AI-Assisted%20Writing%20%26%20Art-7C3AED)](#-ai-assisted-workflow)
+[![AI Illustrations](https://img.shields.io/badge/Illustrations-AI--generated-7C3AED)](#-ai-assisted-workflow)
 [![Status](https://img.shields.io/badge/Status-Live-brightgreen)](#-project-status)
 
 **Chefo Books** is a personal online library for illustrated Bulgarian stories written by **Stefan Badev**. Readers browse a bookshelf, open a book and turn the pages like a real printed book, with a cover, table of contents, full-width illustrations, an afterword and a back cover.
 
 The project is a **static, no-build web app**: HTML, CSS and vanilla JavaScript (ES modules), a JSON content catalog, the **StPageFlip** page-turn engine, a **Playwright** script that exports every book as a print-ready A5 PDF, and automatic deployment to **Netlify** on every push to `main`.
 
-The stories, the editing and the illustrations are created with the help of AI. The user-facing site is Bulgarian; the code and this documentation are English-friendly for technical review.
+Stefan Badev writes the books. Within the books, AI is used only to create the illustrations. The user-facing site is Bulgarian; the code and this documentation are English-friendly for technical review.
 
 ---
 
@@ -68,7 +68,7 @@ The stories, the editing and the illustrations are created with the help of AI. 
 * 📥 **PDF download for every book**, the same button on every card and inside the reader.
 * 🗂️ **JSON-driven catalog**: a new book is a folder plus one catalog entry, no code changes.
 * 🎨 **Editorial design** with Playfair Display and Source Serif 4 on the shelf, Cormorant Garamond and PT Serif in the reader.
-* 👤 **About the author** section with photo and an honest note about writing with AI help.
+* 👤 **About the author** section with a photo and a note on how Stefan writes the books and creates the illustrations.
 * 🚀 **Zero build step**: plain static files, deployed automatically by Netlify.
 
 ---
@@ -101,7 +101,7 @@ flowchart TD
 
 **Chefo Books** turns Stefan’s stories into books that feel like books: covers, chapters, illustrations and page turns, readable on a phone or a laptop and downloadable as PDF.
 
-The first book, **„Изгубеното лято“** (“The Lost Summer”), is a mystery about a summer that disappeared from everyone’s memory except two people. The second, **„Безмилостен град“** (“Ruthless City”), is an action thriller set in Sofia, first written in 2021 and now edited, modernized and illustrated chapter by chapter.
+The first book, **„Изгубеното лято“** (“The Lost Summer”), is a mystery about a summer that disappeared from everyone’s memory except two people. The second, **„Безмилостен град“** (“Ruthless City”), is an action thriller set in Sofia that Stefan wrote intermittently over four years.
 
 The site started as a single page-flip reader and grew into a multi-book library: the shelf, the reader and the PDF export all read from the same JSON content, so every new story is added as data.
 
@@ -269,12 +269,12 @@ chefo-books/
 
 ## 🤖 AI-Assisted Workflow
 
-The stories are Stefan’s. AI is the very patient editor and illustrator around them.
+Stefan writes the stories at his own pace. The books use AI only for illustrations.
 
 | Step         | Who does what                                                                     |
 | ------------ | --------------------------------------------------------------------------------- |
 | Idea         | Stefan writes the idea down while it is still fresh                               |
-| Text         | Stefan writes; AI helps with spelling, punctuation, dialogue and plot consistency |
+| Text         | Stefan writes the stories, develops the characters and revisits drafts when inspiration strikes |
 | Illustrations | Stefan describes each scene; AI image tools generate the frames, Stefan picks one |
 | Code         | AI coding agents implement features from precise prompts; Stefan reviews and approves |
 | Publishing   | A push to `main` deploys the site on Netlify                                      |
@@ -391,12 +391,12 @@ http://localhost:8080/book.html?b=bezmilosten-grad
 * The site is intentionally hidden from search engines (`robots.txt` and `X-Robots-Tag: noindex`). It is shared by link.
 * There is no backend and no user accounts; reading progress lives only in the reader’s browser.
 * PDFs are generated files and are committed next to each book.
-* Texts and illustrations are created with the help of AI. All rights reserved.
+* Illustrations are created with the help of AI. All rights reserved.
 
 ---
 
 ## 🎯 Conclusion
 
-Chefo Books is a small, fast, framework-free library that presents AI-assisted stories as real illustrated books: a bookshelf, a page-flip reader, chapter illustrations, saved progress and print-ready PDFs, all driven by JSON and deployed automatically.
+Chefo Books is a small, fast, framework-free library for Stefan Badev’s illustrated books: a bookshelf, a page-flip reader, chapter illustrations, saved progress and print-ready PDFs, all driven by JSON and deployed automatically.
 
 Built by **Stefan Badev** as a personal project and portfolio piece in AI-assisted web development.
